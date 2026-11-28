@@ -22,7 +22,7 @@ export async function createOrder(_: ActionResult, fd: FormData): Promise<Action
     const photos = await readOrderPhotos(fd);
     await saveWithClient(me, "create_order", fd, {
       lines: json(fd, "lines") || [], promised_date: s(fd, "promised_date"), deposit_pct: s(fd, "deposit_pct"),
-      delivery_mode: s(fd, "delivery_mode") || "retrait", notes: s(fd, "notes"),
+      delivery_mode: s(fd, "delivery_mode") || "retrait", notes: s(fd, "notes"), delivery_note: s(fd, "delivery_note"),
     }, (db, id) => attachOrderPhotos(db, id, photos));
   });
   if (r?.error) return r;
@@ -64,7 +64,7 @@ export async function confirmOrder(_: ActionResult, fd: FormData): Promise<Actio
 export async function updateMeta(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return guard(async (me) => {
     const p: Record<string, unknown> = {};
-    for (const k of ["promised_date", "owner_id", "delivery_mode", "ship_name", "ship_phone", "ship_wilaya", "ship_commune", "ship_address", "deposit_pct", "notes"]) {
+    for (const k of ["promised_date", "owner_id", "delivery_mode", "ship_name", "ship_phone", "ship_wilaya", "ship_commune", "ship_address", "deposit_pct", "notes", "delivery_note"]) {
       if (fd.has(k)) p[k] = s(fd, k);
     }
     if (fd.has("delivery_mode")) p.ship_stopdesk = fd.get("ship_stopdesk") === "on";
