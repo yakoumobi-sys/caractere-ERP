@@ -90,7 +90,9 @@ export default async function OrderPage({ params, searchParams }: { params: { id
                 ))}
               </ul>
             </div>
+            {o.delivery_note && <p className="whitespace-pre-line rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900">Livraison : {o.delivery_note}</p>}
             {o.notes && <p className="whitespace-pre-line rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{o.notes}</p>}
+            {o.work_taken_by_name && <p className="text-sm font-semibold text-brand-700">Commande prise par : {o.work_taken_by_name}</p>}
             <OrderWorkButtons o={o} canWork={me.can("workshop_work")} isManager={me.can("waive_deposit")} big />
             {o.status === "brouillon" && !me.can("waive_deposit") && <p className="text-sm text-slate-500">Pour la lancer à l'atelier, confirmez d'abord la commande (plus bas).</p>}
             {o.status === "prete" && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-base font-semibold text-emerald-700">✓ Commande terminée : elle est prête.</p>}
@@ -125,10 +127,11 @@ export default async function OrderPage({ params, searchParams }: { params: { id
             <Card title="Logo et BAT">
               <div className="mb-2 text-sm">Logo : {file(o.logo_file_id) ? <a className="text-brand-700 underline" href={`/api/files/${o.logo_file_id}`} target="_blank">{file(o.logo_file_id)!.filename}</a> : <span className="text-slate-400">aucun</span>}</div>
               <ActionForm action={A.setLogo} className="mb-3 flex gap-2"><input type="hidden" name="id" value={o.id} /><input type="file" name="file" accept="image/*,application/pdf" className="w-full text-xs" /><SubmitButton variant="secondary">OK</SubmitButton></ActionForm>
+              <p className="mb-2 text-xs text-slate-500">Le BAT est facultatif et ne bloque pas la confirmation ou la fin de commande.</p>
               <div className="mb-2 text-sm">BAT : <Badge tone={o.bat_status === "valide" ? "green" : o.bat_status === "refuse" ? "red" : "amber"}>{o.bat_status}</Badge> {file(o.bat_file_id) && <a className="text-brand-700 underline" href={`/api/files/${o.bat_file_id}`} target="_blank">voir</a>}</div>
               <ActionForm action={A.setBat} className="grid gap-2"><input type="hidden" name="id" value={o.id} />
                 <input type="file" name="file" accept="image/*,application/pdf" className="text-xs" />
-                <select name="status" defaultValue={o.bat_status === "a_faire" ? "envoye" : "valide"} className={inputCls}><option value="envoye">BAT envoyé au client</option><option value="valide">BAT validé par le client</option><option value="refuse">BAT refusé (à refaire)</option></select>
+                <select name="status" defaultValue={o.bat_status === "a_faire" ? "envoye" : "valide"} className={inputCls}><option value="envoye">BAT envoyé au client</option><option value="valide">BAT confirmé par le client</option><option value="refuse">BAT refusé (à refaire)</option></select>
                 <SubmitButton variant="secondary">Enregistrer le BAT</SubmitButton></ActionForm>
             </Card>
           )}
