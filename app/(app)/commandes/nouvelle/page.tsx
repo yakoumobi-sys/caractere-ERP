@@ -43,6 +43,7 @@ export default async function NewOrder({ searchParams }: { searchParams: { clien
                 <Field label="Date promise"><input type="date" name="promised_date" defaultValue={date} className={inputCls} /></Field>
                 <Field label="Acompte (%)"><input name="deposit_pct" defaultValue={dep ?? 50} className={inputCls} /></Field>
                 <Field label="Livraison"><select name="delivery_mode" className={inputCls}><option value="retrait">Retrait à l'atelier</option><option value="yalidine">Expédition Yalidine</option></select></Field>
+                <Field label="Livraison (texte libre)" className="sm:col-span-3"><textarea name="delivery_note" className={inputCls} rows={2} placeholder="Consignes, lieu, transporteur, instructions…" /></Field>
                 <Field label="Notes" className="sm:col-span-3"><input name="notes" className={inputCls} /></Field>
               </div>
             </details>
