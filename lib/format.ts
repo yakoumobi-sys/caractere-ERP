@@ -60,4 +60,4 @@ export const PLACEMENTS: [string, string][] = [
   ["manche_gauche", "Manche gauche"], ["manche_droite", "Manche droite"], ["col", "Col / nuque"], ["bas", "Bas / ourlet"],
 ];
 export const SOURCES = ["instagram", "facebook", "tiktok", "whatsapp", "bouche_a_oreille", "comptoir", "site", "salon", "autre"];
-export const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "2A", "4A", "6A", "8A", "10A", "12A", "U"];
+export const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "2A", "4A", "6A", "8A", "10A", "12A", "14A", "U"];
