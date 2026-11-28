@@ -33,11 +33,11 @@ export function OrderWorkButtons({ o, canWork, big, isManager }: { o: any; canWo
   if (!canWork) return null;
   const draft = o.status === "brouillon";
   if (draft ? !isManager : !["confirmee", "en_production"].includes(o.status)) return null;
-  const start = o.status === "confirmee" && !isManager;
+  const start = o.status === "confirmee";
   const size = big ? "w-full py-4 text-base sm:w-auto sm:px-8" : "w-full sm:w-auto";
   return (
     <div className="flex flex-wrap gap-2">
-      {big && isManager && o.status === "confirmee" && <ActionForm action={orderWorkAction}>
+      {false && big && isManager && o.status === "confirmee" && <ActionForm action={orderWorkAction}>
         <input type="hidden" name="order_id" value={o.id} />
         <input type="hidden" name="do" value="start" />
         <SubmitButton className={size}>Prendre la commande</SubmitButton>
@@ -84,6 +84,7 @@ export function OrderCard({ o, showMoney, extra, canWork, isManager }: { o: any;
           </div>
           <ArticlesList lines={extra?.lines} className="mt-1.5" />
           {(o.blocked_reason || o.task_block_reasons || o.cancel_reason) && <div className="mt-1 text-xs text-red-700">Motif : {o.blocked_reason || o.task_block_reasons || o.cancel_reason}</div>}
+          {o.work_taken_by_name && <div className="mt-2 text-sm font-semibold text-brand-700">Prise par : {o.work_taken_by_name}</div>}
           <div className="mt-2"><NextAction>{o.next_action}</NextAction></div>
         </div>
       </Link>
