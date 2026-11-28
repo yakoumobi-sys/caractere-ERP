@@ -42,7 +42,7 @@ export function LineEditor({ products, initial, tva }: { products: Product[]; in
             <div className="mt-2">
               <div className="text-xs text-slate-600">Tailles et quantités <span className="text-slate-400">({qty} pcs)</span></div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {SIZES.map((sz) => (
+                {(p?.ref === "TSHIRT-ENFANT" || /t[ -]?shirt enfant/i.test(p?.name || l.label) ? ["2A", "4A", "6A", "8A", "10A", "12A", "14A"] : SIZES.filter((x) => !/^\d+A$/.test(x))).map((sz) => (
                   <label key={sz} className="flex w-14 flex-col items-center rounded-lg border border-slate-200 px-1 py-1 text-[11px] text-slate-500">
                     {sz}
                     <input inputMode="numeric" className="w-full rounded border-0 bg-slate-50 p-1 text-center text-sm text-slate-900" value={l.sizes[sz] ?? ""} onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); const s = { ...l.sizes }; if (v) s[sz] = v; else delete s[sz]; set(i, { sizes: s }); }} />
