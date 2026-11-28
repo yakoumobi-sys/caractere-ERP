@@ -13,7 +13,8 @@ const ACTIVE = "status not in ('livree','retiree','annulee','retournee')";
 const VIEWS = {
   toutes: { label: "À terminer", where: PENDING },
   a_confirmer: { label: "À confirmer", where: "status = 'brouillon'" },
-  a_produire: { label: "À produire", where: "status in ('confirmee','en_production')" },
+  en_production: { label: "En production", where: "status = 'en_production'" },
+  a_produire: { label: "À produire", where: "status in ('brouillon','confirmee')" },
   a_expedier: { label: "À expédier ou à retirer", where: "status in ('prete','a_retirer') or (status = 'expediee' and next_action like 'Expédier%')" },
   en_retard: { label: "En retard", where: "is_late" },
   bloquees: { label: "Bloquées", where: "is_blocked or status in ('annulee','retournee') and (refund_due > 0 or rework_note is not null or status = 'retournee')" },
@@ -85,17 +86,17 @@ export default async function Orders({ searchParams }: { searchParams: { vue?: s
       <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
         <form key={`${vue}:${day}:${term}`} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="vue" value={vue} />
-          <label className="min-w-40">
-            <span className="mb-1 block text-sm font-medium text-slate-700">Jour</span>
+          <label className="w-36">
+            <span className="mb-1 block text-xs text-slate-500">Jour</span>
             <input name="date" type="date" defaultValue={day} required className={inputCls} />
           </label>
-          <label className="min-w-44 flex-1">
-            <span className="mb-1 block text-sm font-medium text-slate-700">Rechercher</span>
+          <label className="min-w-40 flex-1">
+            <span className="mb-1 block text-xs text-slate-500">Recherche</span>
             <input name="q" defaultValue={term} placeholder="Client, référence ou téléphone" className={inputCls} />
           </label>
           <button className={btn()}>Afficher</button>
         </form>
-        <nav aria-label="Naviguer par jour" className="mt-3 flex flex-wrap gap-2">
+        <nav aria-label="Naviguer par jour" className="mb-4 grid grid-cols-3 gap-2">
           {day > "1000-01-01" && <LinkButton href={href(vue, addDays(day, -1))} variant="secondary">Jour précédent</LinkButton>}
           <LinkButton href={href(vue, today)} variant={day === today ? "primary" : "secondary"}>Aujourd’hui</LinkButton>
           {day < "9999-12-31" && <LinkButton href={href(vue, addDays(day, 1))} variant="secondary">Jour suivant</LinkButton>}
@@ -114,7 +115,7 @@ export default async function Orders({ searchParams }: { searchParams: { vue?: s
               {relativeDay(date, today) ?? fdate(date)}
               {relativeDay(date, today) && <time dateTime={date} className="text-sm font-normal text-slate-500">{fdate(date)}</time>}
             </h2>
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
               {orders.map((o) => <OrderCard key={o.id} o={o} extra={extras[o.id]} showMoney={me.can("money_view")} canWork={me.can("workshop_work")} isManager={me.can("waive_deposit")} />)}
             </div>
           </section>
