@@ -84,11 +84,11 @@ test("devis sans réponse → à contacter aujourd'hui, sans doublon", async () 
   assert.equal(f[0].owner_name, "Sara Commerciale");
   await expectError(com.rpc("complete_followup", f[0].id, "", null, "whatsapp"), /résultat/);
   await com.rpc("complete_followup", f[0].id, "Client absent, rappeler jeudi", "2030-01-01", "appel");
-  const after_ = await com.q("select * from erp.v_followups where quote_id = $1 order by created_at", [qid]);
+  const after_ = await com.q("select status, done_by_name, due_date::text as due_date from erp.v_followups where quote_id = $1 order by created_at", [qid]);
   assert.equal(after_.length, 2);
   assert.equal(after_[0].status, "fait");
   assert.equal(after_[0].done_by_name, "Sara Commerciale");
-  assert.equal(after_[1].due_date.toISOString().slice(0, 10), "2030-01-01");
+  assert.equal(after_[1].due_date, "2030-01-01");
 });
 
 test("refus marketing : exclu des réactivations", async () => {
@@ -415,4 +415,118 @@ test("relances & fidélité : segments, relances plafonnées, résultat en un cl
   assert.equal(c.marketing_opt_out, true, "ne plus contacter respecté");
   await g.rpc("refresh_followups");
   assert.equal((await g.q("select * from erp.v_followups where client_id = $1 and status = 'a_faire' and is_marketing", [clientId])).length, 0);
+});
+
+test("KPI atelier : attribution par action, dates d’Alger et accès gérant", async () => {
+  const clientId = await newClient();
+  await system(pool, async (c) => {
+    const { rows } = await c.query(`insert into erp.orders(ref, client_id, status, promised_date, ready_at) values
+      ('KPI-A', $1, 'prete', '2025-10-15', '2025-10-15T00:20:00Z'),
+      ('KPI-B', $1, 'prete', '2025-10-14', '2025-10-15T21:50:00Z'),
+      ('KPI-C', $1, 'prete', null, '2025-10-15T22:50:00Z'),
+      ('KPI-D', $1, 'prete', '2025-10-16', '2025-10-15T23:05:00Z')
+      returning id, ref`, [clientId]);
+    const orders = Object.fromEntries(rows.map(({ id, ref }) => [ref, id]));
+    for (const [ref, person, status, at] of [
+      ["KPI-A", IDS.floqueur, "en_production", "2025-10-14T22:20:00Z"],
+      ["KPI-A", IDS.controleur, "prete", "2025-10-15T00:20:00Z"],
+      ["KPI-B", IDS.controleur, "prete", "2025-10-15T21:50:00Z"],
+      ["KPI-C", IDS.controleur, "en_production", "2025-10-15T22:50:00Z"],
+      ["KPI-C", IDS.controleur, "prete", "2025-10-15T22:50:00Z"],
+      ["KPI-D", IDS.controleur, "prete", "2025-10-15T23:05:00Z"],
+    ]) await c.query(`insert into erp.order_events(order_id,staff_id,kind,after,at)
+      values ($1,$2,'statut',jsonb_build_object('status', $3::text),$4)`, [orders[ref], person, status, at]);
+  });
+  const sql = "select * from erp.workshop_kpis($1::date, $2::date)";
+  const date = ["2025-10-15", "2025-10-15"];
+  const rows = await g.q(sql, date);
+  assert.equal(rows.find((r) => r.staff_id === IDS.floqueur).orders_started, 0);
+  const result = rows.find((r) => r.staff_id === IDS.controleur);
+  assert.equal(result.orders_started, 1);
+  assert.equal(result.orders_finished, 3);
+  assert.equal(result.promised_orders, 2);
+  assert.equal(result.on_time_orders, 1);
+  assert.equal(result.avg_hours, 2);
+  const previous = await g.q(sql, ["2025-10-14", "2025-10-14"]);
+  assert.equal(previous.find((r) => r.staff_id === IDS.floqueur).orders_started, 1);
+  await assert.rejects(flo.q(sql, date), /refusé/i);
+  await assert.rejects(g.q(sql, ["2025-10-16", "2025-10-15"]), /période/i);
+});
+
+test("références : ignore les numéros déjà pris par une commande ou un devis et dépasse 9999", async () => {
+  const { key, prefix } = await g.one(`select 'ref-' || to_char(erp.today(),'YY') as key,
+    erp.setting_text('ref_prefix','CAR') || '-' || to_char(erp.today(),'YY') || '-' as prefix`);
+  const setCounter = () => system(pool, (c) => c.query(`
+    insert into erp.counters(key, value) values ($1, 9998)
+    on conflict (key) do update set value = excluded.value`, [key]));
+  const clientId = await newClient();
+  const lines = [{ label: "Casquette fournie", sizes: { U: 1 }, unit_price: 1500 }];
+  const data = { client_id: clientId, lines, deposit_pct: 0 };
+  const orderRef = async (id) => (await com.one("select ref from erp.v_orders where id = $1", [id])).ref;
+  const quoteRef = async (id) => (await com.one("select ref from erp.v_quotes where id = $1", [id])).ref;
+
+  await setCounter();
+  assert.equal(await orderRef(await com.rpc("create_order", data)), prefix + "9999");
+  assert.equal(await quoteRef(await com.rpc("save_quote", data)), prefix + "10000");
+
+  await setCounter();
+  const refs = await Promise.all([
+    com.rpc("create_order", data).then(orderRef),
+    com.rpc("save_quote", data).then(quoteRef),
+  ]);
+  assert.deepEqual(refs.sort(), [prefix + "10001", prefix + "10002"]);
+});
+
+test("terminer avec un approvisionnement hors stock exige un gérant et trace les pièces", async () => {
+  const { id } = await draftOrder([{ product_id: fx.polo, color: "Couleur hors stock", sizes: { M: 2 }, unit_price: 1500 }]);
+  await expectError(g.rpc("complete_order", id), /Rupture de stock/);
+  await expectError(flo.rpc("complete_order_external", id, "Fourni par le client"), /refusé/i);
+  await expectError(g.rpc("complete_order_external", id, ""), /provenance/);
+  assert.equal(await g.rpc("complete_order_external", id, "Fourni par le client"), "prete");
+  assert.equal(await g.rpc("complete_order_external", id, "Fourni par le client"), "prete");
+  const o = await g.one("select status, shortage, paid from erp.v_orders where id=$1", [id]);
+  assert.equal(o.status, "prete");
+  assert.equal(o.shortage, 0);
+  assert.equal(Number(o.paid), 0);
+  assert.equal(await item(pool, "POLO-PIQ", "Couleur hors stock", "M"), undefined);
+  const events = await g.q("select note, after from erp.v_order_events where order_id=$1 and kind='approvisionnement_externe'", [id]);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].note, "Fourni par le client");
+  assert.deepEqual(events[0].after.quantites, { M: 2 });
+});
+
+test("pilotage gérant : chiffre d’affaires, charges constatées et réachat à la date de clôture", async () => {
+  const day = "2025-09-03";
+  const client = await newClient();
+  const order = await system(pool, async (c) => {
+    const o = (await c.query(`insert into erp.orders(ref,client_id,status,confirmed_at,delivered_at,total_ht,total_ttc) values
+      ('PILOT-OLD',$1,'retiree','2025-09-01T08:00Z','2025-09-01T12:00Z',2000,2380),
+      ('PILOT-DAY',$1,'livree','2025-09-03T08:00Z','2025-09-03T12:00Z',10000,11900) returning id,ref`, [client])).rows[1].id;
+    await c.query("insert into erp.lines(order_id,label,sizes,services) values ($1,'Polo manches longues','{\"M\":2}',array['dtf'])", [o]);
+    await c.query("update erp.followups set due_date='2025-09-03', created_at='2025-09-03T07:00Z' where client_id=$1 and reason='nouveau_prospect'", [client]);
+    await c.query("insert into erp.payments(order_id,client_id,kind,method,amount,at) values ($1,$2,'remboursement','virement',1190,'2025-09-03T13:00Z')", [o,client]);
+    return o;
+  });
+  const report = () => g.rpc("manager_pilotage", day, day);
+  assert.equal((await report()).missing_orders, 1);
+  await g.rpc("save_order_operating_costs", order, 1.5, 3, null, 100);
+  await g.rpc("save_daily_operating_costs", day, 500, 1, 75, 1000);
+  const result = await report();
+  assert.equal(result.revenue, 9000);
+  assert.equal(result.garment, 2600);
+  assert.equal(result.dtf, 750);
+  assert.equal(result.press, 300);
+  assert.equal(result.commission, 250);
+  assert.equal(result.labour, 2000);
+  assert.equal(result.meta, 500);
+  assert.equal(result.other, 175);
+  assert.equal(result.profit, 2425);
+  assert.equal(result.missing_orders, 0);
+  assert.equal(result.missing_days, 0);
+  assert.equal(result.prospects, 1);
+  assert.equal(result.converted, 1);
+  assert.equal(result.customers, 1);
+  assert.equal(result.repeat_buyers, 1);
+  await expectError(com.rpc("manager_pilotage", day, day), /refusé/i);
+  await expectError(com.rpc("save_daily_operating_costs", day, 1, 1, 1, null), /refusé/i);
 });
