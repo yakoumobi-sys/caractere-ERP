@@ -95,3 +95,23 @@ export async function importClients(_: ActionResult, fd: FormData): Promise<Acti
     return `${r.created} fiche(s) créée(s), ${r.skipped} ignorée(s) (doublons ou lignes invalides).`;
   });
 }
+
+// Relance : résultat en un clic
+export async function quickFollowup(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return guard(async (me) => {
+    await rpc(me, "quick_followup", s(fd, "id"), s(fd, "outcome"));
+    revalidatePath("/");
+    revalidatePath("/relances");
+    revalidatePath("/clients");
+    return "Relance clôturée.";
+  });
+}
+
+// Campagne : message WhatsApp envoyé à ce client
+export async function logCampaignContact(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return guard(async (me) => {
+    await rpc(me, "log_campaign_contact", s(fd, "client_id"), s(fd, "segment"));
+    revalidatePath("/relances");
+    return "Contact noté.";
+  });
+}

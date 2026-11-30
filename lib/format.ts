@@ -45,6 +45,7 @@ export const PAY_STATUS: Record<string, string> = {
 export const FOLLOWUP_REASON: Record<string, string> = {
   nouveau_prospect: "Nouveau prospect", devis_sans_reponse: "Devis sans réponse", reactivation: "Réactivation", incident_livraison: "Incident livraison",
   retour_colis: "Colis retourné", solde: "Solde à encaisser", remboursement: "Remboursement", reprise: "Reprise", autre: "Autre",
+  remerciement: "Remerciement", vip: "Client VIP", cadeau: "Cadeau fidélité", sommeil: "Client en sommeil",
 };
 export const DEAL_STAGES: [string, string][] = [
   ["nouveau", "Nouveau"], ["a_qualifier", "À qualifier"], ["simulation_envoyee", "Simulation envoyée"], ["devis_envoye", "Devis envoyé"], ["gagne", "Gagné"], ["perdu", "Perdu"],
@@ -56,3 +57,21 @@ export const PLACEMENTS: [string, string][] = [
 ];
 export const SOURCES = ["instagram", "facebook", "tiktok", "whatsapp", "bouche_a_oreille", "comptoir", "site", "salon", "autre"];
 export const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "2A", "4A", "6A", "8A", "10A", "12A", "U"];
+
+export const SEGMENTS: Record<string, { label: string; tone: string; hint: string }> = {
+  vip: { label: "VIP", tone: "violet", hint: "Meilleurs clients (≥ 50 000 DA ou ≥ 5 commandes)" },
+  vip_relance: { label: "VIP à reconquérir", tone: "red", hint: "VIP sans commande depuis plus de 45 jours" },
+  actif: { label: "Actifs", tone: "green", hint: "Commande il y a moins de 45 jours" },
+  a_relancer: { label: "À relancer", tone: "amber", hint: "Dernière commande il y a 45 à 120 jours" },
+  sommeil: { label: "En sommeil", tone: "blue", hint: "Dernière commande il y a 4 à 9 mois" },
+  perdu: { label: "Perdus", tone: "gray", hint: "Plus de 9 mois sans commande" },
+  prospect: { label: "Prospects", tone: "gray", hint: "Jamais commandé" },
+};
+export function sinceLabel(days: number | null | undefined): string {
+  if (days === null || days === undefined) return "date inconnue";
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return "hier";
+  if (days < 31) return `il y a ${days} jours`;
+  const m = Math.round(days / 30);
+  return `il y a ${m} mois`;
+}

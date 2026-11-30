@@ -390,3 +390,29 @@ test("« Commande terminée » sur un brouillon : gérant seulement, sans paieme
   assert.equal(Number(o.paid), 0, "aucun paiement inventé");
   assert.equal(await g.rpc("complete_order", id), "prete", "deuxième clic sans effet");
 });
+
+test("relances & fidélité : segments, relances plafonnées, résultat en un clic", async () => {
+  const { id, clientId } = await draftOrder([{ product_id: fx.polo, color: "Noir", sizes: { L: 1 }, unit_price: 60000 }]);
+  await g.rpc("complete_order", id);
+  // commande vieille de 80 jours : le client passe « à relancer » (et VIP grâce au montant)
+  await system(pool, (cl) => cl.query("update erp.orders set created_at = now() - interval '80 days' where id = $1", [id]));
+  const v = await g.one("select * from erp.v_client_value where client_id = $1", [clientId]);
+  assert.equal(v.activity, "a_relancer");
+  assert.equal(v.is_vip, true);
+  // une commande ouverte ou une autre relance en cours bloque la relance marketing
+  await g.rpc("refresh_followups");
+  assert.equal((await g.q("select * from erp.v_followups where client_id = $1 and status = 'a_faire' and is_marketing", [clientId])).length, 0);
+  await system(pool, (cl) => cl.query("update erp.orders set status = 'retiree' where id = $1", [id]));
+  await system(pool, (cl) => cl.query("update erp.followups set status = 'annule' where client_id = $1 and status = 'a_faire'", [clientId]));
+  await g.rpc("refresh_followups");
+  await g.rpc("refresh_followups"); // idempotent
+  const f2 = await g.q("select * from erp.v_followups where client_id = $1 and status = 'a_faire' and is_marketing", [clientId]);
+  assert.equal(f2.length, 1, "une seule relance");
+  assert.equal(f2[0].reason, "vip");
+  await expectError(flo.rpc("quick_followup", f2[0].id, "stop"), /Accès refusé/);
+  await com.rpc("quick_followup", f2[0].id, "stop");
+  const c = await g.one("select marketing_opt_out from erp.v_clients where id = $1", [clientId]);
+  assert.equal(c.marketing_opt_out, true, "ne plus contacter respecté");
+  await g.rpc("refresh_followups");
+  assert.equal((await g.q("select * from erp.v_followups where client_id = $1 and status = 'a_faire' and is_marketing", [clientId])).length, 0);
+});

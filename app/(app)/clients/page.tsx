@@ -3,7 +3,7 @@ import { requireMe } from "@/lib/auth";
 import { q, one } from "@/lib/erp";
 import { Badge, Card, Empty, LinkButton, PageHeader, Tabs } from "@/components/ui";
 import { FollowupItem } from "@/components/followup";
-import { fdate, todayAlgiers } from "@/lib/format";
+import { dzd, fdate, SEGMENTS, todayAlgiers } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default async function Clients({ searchParams }: { searchParams: { vue?: 
     { key: "tous", label: "Tous", href: "/clients" },
     { key: "prospects", label: "Prospects", href: "/clients?vue=prospects" },
     { key: "clients", label: "Clients", href: "/clients?vue=clients" },
-    { key: "relances", label: "Relances à faire", href: "/clients?vue=relances" },
+    { key: "relances", label: "Relances à faire", href: "/relances" },
     { key: "fideles", label: "Carte Privilège", href: "/clients?vue=fideles" },
   ];
   if (vue === "relances") {
@@ -36,14 +36,14 @@ export default async function Clients({ searchParams }: { searchParams: { vue?: 
   }
   const where = ["true"];
   const args: unknown[] = [];
-  if (vue === "prospects") where.push("kind = 'prospect'");
-  if (vue === "clients") where.push("kind = 'client'");
-  if (vue === "fideles") where.push("card_number is not null");
+  if (vue === "prospects") where.push("c.kind = 'prospect'");
+  if (vue === "clients") where.push("c.kind = 'client'");
+  if (vue === "fideles") where.push("c.card_number is not null");
   if (term) {
     args.push(`%${term}%`, term);
-    where.push(`(name ilike $1 or company ilike $1 or phone = erp.normalize_phone($2) or phone like '%' || regexp_replace($2, '\\D', '', 'g') || '%')`);
+    where.push(`(c.name ilike $1 or c.company ilike $1 or c.phone = erp.normalize_phone($2) or c.phone like '%' || regexp_replace($2, '\\D', '', 'g') || '%')`);
   }
-  const rows = await q(me, `select * from erp.v_clients where ${where.join(" and ")} order by updated_at desc limit 200`, args);
+  const rows = await q(me, `select c.*, v.is_vip, v.activity, v.amount_total, v.orders_total, v.days_since from erp.v_clients c left join erp.v_client_value v on v.client_id = c.id where ${where.join(" and ")} order by c.updated_at desc limit 200`, args);
   return (
     <div>
       <PageHeader title="Clients" subtitle="Acquisition, suivi et fidélité" actions={<><LinkButton href="/clients/import" variant="secondary">Importer CSV</LinkButton><LinkButton href="/clients/nouveau">Nouveau prospect</LinkButton></>} />
@@ -56,6 +56,9 @@ export default async function Clients({ searchParams }: { searchParams: { vue?: 
             {c.company && <span className="text-slate-500">· {c.company}</span>}
             <Badge tone={c.kind === "client" ? "green" : "blue"}>{c.kind === "client" ? "Client" : "Prospect"}</Badge>
             {c.card_number && <Badge tone="violet">{c.card_number}{c.gifts_available > 0 ? " · cadeau dispo" : ""}</Badge>}
+            {c.is_vip && <Badge tone="violet">VIP</Badge>}
+            {c.activity && c.activity !== "actif" && c.activity !== "prospect" && <Badge tone={SEGMENTS[c.activity]?.tone || "gray"}>{SEGMENTS[c.activity]?.label}</Badge>}
+            {Number(c.orders_total) > 0 && <span className="text-xs text-slate-500">{dzd(c.amount_total)}</span>}
             {c.marketing_opt_out && <Badge tone="red">Refus marketing</Badge>}
             <span className="ml-auto text-xs text-slate-500">{c.phone || "sans téléphone"} · {c.owner_name || "—"} · {c.orders_count} cde(s){c.last_delivery_at ? ` · livré ${fdate(c.last_delivery_at)}` : ""}</span>
           </Link>

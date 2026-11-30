@@ -27,6 +27,7 @@ export function roleCan(roles: string[], cap: Cap): boolean {
 
 export const NAV: { href: string; label: string; cap: Cap; icon: string }[] = [
   { href: "/clients", label: "Clients", cap: "clients_view", icon: "users" },
+  { href: "/relances", label: "Relances", cap: "clients_view", icon: "bell" },
   { href: "/ventes", label: "Ventes", cap: "sales", icon: "tag" },
   { href: "/commandes", label: "Commandes", cap: "orders_view", icon: "box" },
   { href: "/booking", label: "Booking", cap: "orders_view", icon: "clipboard" },
