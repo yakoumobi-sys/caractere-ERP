@@ -1,5 +1,46 @@
 # Caractère ERP
 
+A mobile-first ERP developed for a textile customization workshop in Algeria. It brings sales, production, stock, customer management and cash operations into one workflow. The application is currently French-language and uses Algerian dinars (DZD).
+
+## Features
+
+- Customer management, quotations, deposits and order tracking
+- Workshop production, first-piece approval and quality control
+- Inventory, purchasing, cash management and delivery tracking
+- Role-based permissions and optional Yalidine shipping integration
+- Local demonstration with fictional data
+
+## Quick start
+
+Requires Node.js 20+ and PostgreSQL 14+ with `initdb` and `pg_ctl` available (or set `PG_BIN`). Use a disposable local database, never production data.
+
+```sh
+npm ci
+npm run db:reset
+npm run dev
+```
+
+Open http://localhost:3000 and select a demo profile. The reset command creates the local demo database on port 54329 and writes `.env.local`.
+
+## Development
+
+Next.js 14, TypeScript, Tailwind CSS and PostgreSQL. Production integrations include Supabase Auth and Storage and Vercel. See the French documentation below for deployment, permissions, imports and tests.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+```
+
+For browser tests, follow the instructions below. Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). For security issues, see [SECURITY.md](SECURITY.md).
+
+## Project status
+
+This project originated as an internal business tool. External adoption and download figures have not been established. The goal of this documentation is to make evaluation and contribution easier.
+
+## Documentation française
+
+
 ERP interne de l'atelier de personnalisation textile **Caractère** (Aïn Benian) : ce qu'il faut **vendre, produire, expédier, relancer ou encaisser aujourd'hui**, en français, sur téléphone.
 
 Parcours : Prospect → Simulation du logo → Devis → Accord + acompte → Production ou préparation → Contrôle → Livraison → Fidélité et relance. Une commande garde **la même référence du devis au bon de livraison**. Six modules : **Clients, Ventes, Commandes, Atelier, Stock, Caisse**, plus l'accueil **Aujourd'hui** et la recherche (téléphone, nom, référence, tracking).
