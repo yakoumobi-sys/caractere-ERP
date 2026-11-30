@@ -77,7 +77,7 @@ export function Shell({ nav, user, roles, children, isManager }: { nav: NavItem[
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 md:px-8">
           <Link href="/" className="md:hidden"><Logo /></Link>
           <div className="hidden flex-1 md:block md:max-w-md md:ml-auto">{search}</div>
-          <Link href="/clients?vue=relances" className="relative ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-[0_1px_3px_rgba(30,20,80,0.06)] hover:text-brand-700 md:ml-0" aria-label="Relances">
+          <Link href="/relances" className="relative ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-[0_1px_3px_rgba(30,20,80,0.06)] hover:text-brand-700 md:ml-0" aria-label="Relances">
             <Icon name="bell" />
             <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-white" />
           </Link>

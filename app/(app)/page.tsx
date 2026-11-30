@@ -26,8 +26,8 @@ export default async function Today({ searchParams }: { searchParams: PilotageDa
       one(me, "select value from erp.v_settings where key = 'whatsapp_templates'"),
     ]);
     blocks.push(
-      <Card key="f" title={`À contacter aujourd'hui (${followups.length})`} actions={<Link href="/clients?vue=relances" className="text-xs text-brand-700">Toutes les relances</Link>}>
-        {followups.length ? <div className="divide-y divide-slate-100">{followups.slice(0, 5).map((f: any) => <FollowupItem key={f.id} f={f} templates={tpl?.value || {}} me={me.fullName} />)}{followups.length > 5 && <Link href="/clients?vue=relances" className="block pt-3 text-center text-sm font-medium text-brand-700">Voir les {followups.length - 5} autres →</Link>}</div> : <Empty>Personne à relancer aujourd'hui.</Empty>}
+      <Card key="f" title={`À contacter aujourd'hui (${followups.length})`} actions={<Link href="/relances" className="text-xs text-brand-700">Toutes les relances</Link>}>
+        {followups.length ? <div className="divide-y divide-slate-100">{followups.slice(0, 5).map((f: any) => <FollowupItem key={f.id} f={f} templates={tpl?.value || {}} me={me.fullName} />)}{followups.length > 5 && <Link href="/relances" className="block pt-3 text-center text-sm font-medium text-brand-700">Voir les {followups.length - 5} autres →</Link>}</div> : <Empty>Personne à relancer aujourd'hui.</Empty>}
       </Card>,
     );
   }

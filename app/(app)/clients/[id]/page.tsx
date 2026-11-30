@@ -9,7 +9,7 @@ import { OrderCard } from "@/components/cards";
 import { FollowupItem } from "@/components/followup";
 import { addSimulation, createFollowup, logInteraction, updateClient } from "@/app/actions/clients";
 import { createDeal } from "@/app/actions/sales";
-import { dzd, fdate, FOLLOWUP_REASON, DEAL_STAGES, PLACEMENTS } from "@/lib/format";
+import { DEAL_STAGES, FOLLOWUP_REASON, PLACEMENTS, SEGMENTS, dzd, fdate, sinceLabel } from "@/lib/format";
 import { waLink, fillTemplate } from "@/lib/whatsapp";
 import { orderExtras } from "@/lib/order-extras";
 
@@ -19,6 +19,7 @@ export default async function ClientPage({ params }: { params: { id: string } })
   const me = await requireMe("clients_view");
   const c = await one(me, "select * from erp.v_clients where id = $1", [params.id]);
   if (!c) notFound();
+  const val = await one(me, "select * from erp.v_client_value where client_id = $1", [params.id]);
   const [orders, quotes, deals, followups, interactions, sims, loyalty, staff, tpl, files] = await Promise.all([
     q(me, "select * from erp.v_orders where client_id = $1 order by created_at desc", [c.id]),
     me.can("sales") ? q(me, "select * from erp.v_quotes where client_id = $1 order by created_at desc", [c.id]) : [],
@@ -51,6 +52,21 @@ export default async function ClientPage({ params }: { params: { id: string } })
           {me.can("orders_edit") && <LinkButton href={`/commandes/nouvelle?client=${c.id}`} variant="secondary">Commande directe</LinkButton>}
         </>}
       />
+
+      {val && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ["Statut", <span key="s" className="flex flex-wrap gap-1">{val.is_vip && <Badge tone="violet">VIP</Badge>}<Badge tone={SEGMENTS[val.activity]?.tone || "gray"}>{SEGMENTS[val.activity]?.label || val.activity}</Badge></span>],
+            ["Commandes", val.orders_total],
+            ["Total acheté", dzd(val.amount_total)],
+            ["Dernière commande", val.last_order ? `${fdate(val.last_order)} (${sinceLabel(val.days_since)})` : "—"],
+          ].map(([k, v]: any) => (
+            <div key={k} className="rounded-2xl border border-slate-100 bg-white p-3 shadow-[0_1px_3px_rgba(30,20,80,0.06)]">
+              <div className="text-xs text-slate-500">{k}</div><div className="mt-1 text-base font-semibold text-slate-900">{v}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {card && (
         <Card title="Carte Caractère Privilège">
